@@ -39,6 +39,27 @@ async function createWidget() {
 
       widget.addSpacer(8);
 
+      // 🚨 3ヶ月最安値警告
+      if (stockData.isNearLow) {
+        const alertStack = widget.addStack();
+        alertStack.layoutHorizontally();
+        alertStack.centerAlignContent();
+        alertStack.backgroundColor = new Color("#ff3333", 0.2);
+        alertStack.cornerRadius = 8;
+        alertStack.setPadding(8, 12, 8, 12);
+
+        const alertIcon = alertStack.addText("⚠️");
+        alertIcon.font = Font.systemFont(20);
+
+        alertStack.addSpacer(6);
+
+        const alertText = alertStack.addText("3ヶ月最安値圏");
+        alertText.font = Font.boldSystemFont(16);
+        alertText.textColor = new Color("#ff6666");
+
+        widget.addSpacer(8);
+      }
+
       // 株価
       const priceStack = widget.addStack();
       priceStack.layoutHorizontally();
@@ -80,10 +101,10 @@ async function createWidget() {
 
       widget.addSpacer(2);
 
-      // 3ヶ月高値
-      const highText = widget.addText(`3ヶ月最高値: ¥${stockData.threeMonthHigh.toFixed(2)}`);
-      highText.font = Font.systemFont(10);
-      highText.textColor = new Color("#888888");
+      // 3ヶ月高値・安値
+      const rangeText = widget.addText(`3ヶ月 高値: ¥${stockData.threeMonthHigh.toFixed(2)} / 安値: ¥${stockData.threeMonthLow.toFixed(2)}`);
+      rangeText.font = Font.systemFont(10);
+      rangeText.textColor = new Color("#888888");
 
       widget.addSpacer(4);
 
@@ -140,8 +161,15 @@ async function fetchStockData(symbol) {
     const highPrices = quote.high.filter(price => price !== null);
     const threeMonthHigh = Math.max(...highPrices);
 
+    // 3ヶ月間の安値を取得
+    const lowPrices = quote.low.filter(price => price !== null);
+    const threeMonthLow = Math.min(...lowPrices);
+
     // 3ヶ月高値からの下落率を計算
     const discountPercent = ((threeMonthHigh - currentPrice) / threeMonthHigh) * 100;
+
+    // 現在価格が3ヶ月最安値に近いかを判定（1%以内なら最安値とみなす）
+    const isNearLow = ((currentPrice - threeMonthLow) / threeMonthLow) * 100 <= 1.0;
 
     return {
       symbol: symbol,
@@ -150,7 +178,9 @@ async function fetchStockData(symbol) {
       changePercent: changePercent,
       previousClose: previousClose,
       threeMonthHigh: threeMonthHigh,
-      discountPercent: discountPercent
+      threeMonthLow: threeMonthLow,
+      discountPercent: discountPercent,
+      isNearLow: isNearLow
     };
 
   } catch (error) {
