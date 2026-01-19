@@ -3,10 +3,10 @@
 
 // 設定
 const STOCK_SYMBOL = "4755.T"; // 楽天グループ
-const WIDGET_BG_COLOR = new Color("#1a1a1a");
 const TEXT_COLOR = new Color("#ffffff");
-const UP_COLOR = new Color("#ff4444"); // 上昇時は赤
-const DOWN_COLOR = new Color("#4444ff"); // 下降時は青
+const UP_COLOR = new Color("#ff2244"); // 上昇時は鮮やかな赤
+const DOWN_COLOR = new Color("#2288ff"); // 下降時は鮮やかな青
+const DISCOUNT_COLOR = new Color("#00ff88"); // 割引率表示色（ネオングリーン）
 
 // メイン処理
 await main();
@@ -25,53 +25,63 @@ async function main() {
 
 async function createWidget() {
   const widget = new ListWidget();
-  widget.backgroundColor = WIDGET_BG_COLOR;
+
+  // いかついグラデーション背景を作成
+  const bgGradient = createBackgroundGradient();
+  widget.backgroundImage = bgGradient;
   widget.setPadding(16, 16, 16, 16);
 
   try {
     const stockData = await fetchStockData(STOCK_SYMBOL);
 
     if (stockData) {
-      // タイトル
-      const titleText = widget.addText("楽天グループ");
-      titleText.font = Font.boldSystemFont(18);
+      // タイトル（絵文字付き）
+      const titleText = widget.addText("📈 楽天グループ 📊");
+      titleText.font = Font.blackSystemFont(20);
       titleText.textColor = TEXT_COLOR;
 
       widget.addSpacer(8);
 
-      // 🚨 3ヶ月最安値警告
+      // 🚨 3ヶ月最安値警告（超派手）
       if (stockData.isNearLow) {
         const alertStack = widget.addStack();
         alertStack.layoutHorizontally();
         alertStack.centerAlignContent();
-        alertStack.backgroundColor = new Color("#ff3333", 0.2);
-        alertStack.cornerRadius = 8;
-        alertStack.setPadding(8, 12, 8, 12);
+        alertStack.backgroundColor = new Color("#ff0000", 0.4);
+        alertStack.borderColor = new Color("#ff0000");
+        alertStack.borderWidth = 3;
+        alertStack.cornerRadius = 12;
+        alertStack.setPadding(12, 16, 12, 16);
 
-        const alertIcon = alertStack.addText("⚠️");
-        alertIcon.font = Font.systemFont(20);
+        const alertIcon = alertStack.addText("🚨💥");
+        alertIcon.font = Font.systemFont(24);
 
-        alertStack.addSpacer(6);
+        alertStack.addSpacer(8);
 
-        const alertText = alertStack.addText("3ヶ月最安値圏");
-        alertText.font = Font.boldSystemFont(16);
-        alertText.textColor = new Color("#ff6666");
+        const alertText = alertStack.addText("最安値圏突入！");
+        alertText.font = Font.blackSystemFont(18);
+        alertText.textColor = new Color("#ffff00"); // 黄色で目立つ
 
-        widget.addSpacer(8);
+        widget.addSpacer(10);
       }
 
-      // 株価
+      // 株価（超デカく）
       const priceStack = widget.addStack();
       priceStack.layoutHorizontally();
       priceStack.centerAlignContent();
 
+      const yenSymbol = priceStack.addText("💴");
+      yenSymbol.font = Font.systemFont(28);
+
+      priceStack.addSpacer(4);
+
       const priceText = priceStack.addText(`¥${stockData.price.toFixed(2)}`);
-      priceText.font = Font.boldSystemFont(32);
-      priceText.textColor = TEXT_COLOR;
+      priceText.font = Font.blackSystemFont(40);
+      priceText.textColor = new Color("#ffdd00"); // 金色
 
-      widget.addSpacer(8);
+      widget.addSpacer(10);
 
-      // 前日比
+      // 前日比（絵文字付き）
       const changeStack = widget.addStack();
       changeStack.layoutHorizontally();
       changeStack.centerAlignContent();
@@ -80,31 +90,44 @@ async function createWidget() {
       const changePercent = stockData.changePercent;
       const changeColor = change >= 0 ? UP_COLOR : DOWN_COLOR;
       const changeSign = change >= 0 ? "+" : "";
+      const changeEmoji = change >= 0 ? "📈🔥" : "📉❄️";
+
+      const emojiText = changeStack.addText(changeEmoji);
+      emojiText.font = Font.systemFont(18);
+
+      changeStack.addSpacer(4);
 
       const changeText = changeStack.addText(`${changeSign}${change.toFixed(2)} (${changeSign}${changePercent.toFixed(2)}%)`);
-      changeText.font = Font.semiboldSystemFont(16);
+      changeText.font = Font.blackSystemFont(20);
       changeText.textColor = changeColor;
 
       widget.addSpacer(8);
 
-      // 3ヶ月高値からの割引率
+      // 3ヶ月高値からの割引率（ネオン風）
       const discountStack = widget.addStack();
       discountStack.layoutHorizontally();
       discountStack.centerAlignContent();
+      discountStack.backgroundColor = new Color("#003322", 0.5);
+      discountStack.cornerRadius = 8;
+      discountStack.setPadding(8, 12, 8, 12);
 
       const discountPercent = stockData.discountPercent;
-      const discountColor = new Color("#00cc88"); // 緑色で表示
 
-      const discountText = discountStack.addText(`3ヶ月高値比: -${discountPercent.toFixed(1)}%`);
-      discountText.font = Font.systemFont(14);
-      discountText.textColor = discountColor;
+      const discountIcon = discountStack.addText("⚡");
+      discountIcon.font = Font.systemFont(18);
 
-      widget.addSpacer(2);
+      discountStack.addSpacer(4);
+
+      const discountText = discountStack.addText(`高値比 -${discountPercent.toFixed(1)}% OFF!`);
+      discountText.font = Font.blackSystemFont(16);
+      discountText.textColor = DISCOUNT_COLOR;
+
+      widget.addSpacer(6);
 
       // 3ヶ月高値・安値
-      const rangeText = widget.addText(`3ヶ月 高値: ¥${stockData.threeMonthHigh.toFixed(2)} / 安値: ¥${stockData.threeMonthLow.toFixed(2)}`);
-      rangeText.font = Font.systemFont(10);
-      rangeText.textColor = new Color("#888888");
+      const rangeText = widget.addText(`📊 3ヶ月 最高 ¥${stockData.threeMonthHigh.toFixed(2)} ⟷ 最安 ¥${stockData.threeMonthLow.toFixed(2)}`);
+      rangeText.font = Font.semiboldSystemFont(11);
+      rangeText.textColor = new Color("#aaaaaa");
 
       widget.addSpacer(4);
 
@@ -193,4 +216,30 @@ function formatTime(date) {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${hours}:${minutes}`;
+}
+
+// いかついグラデーション背景を作成
+function createBackgroundGradient() {
+  const size = new Size(400, 400);
+  const ctx = new DrawContext();
+  ctx.size = size;
+  ctx.opaque = false;
+
+  // ダークグラデーション（黒→濃い紫→濃い青）
+  const gradient = new LinearGradient();
+  gradient.locations = [0, 0.5, 1];
+  gradient.colors = [
+    new Color("#0a0a0a"),  // 濃い黒
+    new Color("#1a0a2e"),  // 濃い紫
+    new Color("#0f0f23")   // 濃い青
+  ];
+  gradient.startPoint = new Point(0, 0);
+  gradient.endPoint = new Point(size.width, size.height);
+
+  const rect = new Rect(0, 0, size.width, size.height);
+  ctx.setFillColor(new Color("#000000"));
+  ctx.fillRect(rect);
+  ctx.drawGradient(gradient, rect);
+
+  return ctx.getImage();
 }
