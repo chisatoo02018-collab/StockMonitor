@@ -64,6 +64,27 @@ async function createWidget() {
       changeText.font = Font.semiboldSystemFont(16);
       changeText.textColor = changeColor;
 
+      widget.addSpacer(8);
+
+      // 3ヶ月高値からの割引率
+      const discountStack = widget.addStack();
+      discountStack.layoutHorizontally();
+      discountStack.centerAlignContent();
+
+      const discountPercent = stockData.discountPercent;
+      const discountColor = new Color("#00cc88"); // 緑色で表示
+
+      const discountText = discountStack.addText(`3ヶ月高値比: -${discountPercent.toFixed(1)}%`);
+      discountText.font = Font.systemFont(14);
+      discountText.textColor = discountColor;
+
+      widget.addSpacer(2);
+
+      // 3ヶ月高値
+      const highText = widget.addText(`3ヶ月最高値: ¥${stockData.threeMonthHigh.toFixed(2)}`);
+      highText.font = Font.systemFont(10);
+      highText.textColor = new Color("#888888");
+
       widget.addSpacer(4);
 
       // 更新時刻
@@ -90,7 +111,8 @@ async function createWidget() {
 async function fetchStockData(symbol) {
   try {
     // Yahoo Finance API v8 (非公式だが広く使われている)
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=5d`;
+    // 3ヶ月分のデータを取得
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=3mo`;
 
     const request = new Request(url);
     request.headers = {
@@ -114,12 +136,21 @@ async function fetchStockData(symbol) {
     const change = currentPrice - previousClose;
     const changePercent = (change / previousClose) * 100;
 
+    // 3ヶ月間の高値を取得
+    const highPrices = quote.high.filter(price => price !== null);
+    const threeMonthHigh = Math.max(...highPrices);
+
+    // 3ヶ月高値からの下落率を計算
+    const discountPercent = ((threeMonthHigh - currentPrice) / threeMonthHigh) * 100;
+
     return {
       symbol: symbol,
       price: currentPrice,
       change: change,
       changePercent: changePercent,
-      previousClose: previousClose
+      previousClose: previousClose,
+      threeMonthHigh: threeMonthHigh,
+      discountPercent: discountPercent
     };
 
   } catch (error) {
